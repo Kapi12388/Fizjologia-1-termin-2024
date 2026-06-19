@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Egzamin Fizjologia 2024 - 95 Pytań</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; display: flex; justify-content: center; padding: 20px; }
+        #quiz-container { background: white; width: 100%; max-width: 850px; padding: 30px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+        h1 { color: #2c3e50; text-align: center; font-size: 24px; margin-bottom: 20px; }
+        .question-meta { color: #7f8c8d; font-size: 14px; margin-bottom: 10px; display: flex; justify-content: space-between; }
+        .question-text { font-size: 18px; font-weight: 600; margin-bottom: 20px; line-height: 1.5; color: #34495e; }
+        .options { display: grid; gap: 10px; }
+        .option-btn { padding: 15px; border: 2px solid #ecf0f1; border-radius: 8px; background: #fff; cursor: pointer; text-align: left; font-size: 16px; transition: all 0.2s; }
+        .option-btn:hover:not(:disabled) { background-color: #f8f9fa; border-color: #3498db; }
+        .option-btn.correct { background-color: #2ecc71 !important; color: white; border-color: #27ae60; }
+        .option-btn.wrong { background-color: #e74c3c !important; color: white; border-color: #c0392b; }
+        #feedback { margin-top: 20px; padding: 15px; border-radius: 8px; display: none; }
+        .feedback-correct { background-color: #d4edda; color: #155724; border: 1px solid #c3e6cb; }
+        .feedback-wrong { background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; }
+        .explanation { margin-top: 10px; font-style: italic; font-size: 14px; color: #555; border-top: 1px solid rgba(0,0,0,0.1); padding-top: 10px; white-space: pre-wrap; }
+        .controls { margin-top: 30px; display: flex; justify-content: space-between; gap: 10px; }
+        button { padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; transition: opacity 0.3s; }
+        .btn-next { background: #3498db; color: white; }
+        .btn-prev { background: #95a5a6; color: white; }
+        .btn-skip { background: #f39c12; color: white; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        #results { display: none; text-align: center; }
+        .error-list { text-align: left; margin-top: 20px; background: #fff3f3; padding: 15px; border-radius: 8px; max-height: 400px; overflow-y: auto; }
+        .error-item { margin-bottom: 10px; font-size: 14px; border-bottom: 1px solid #ffdada; padding-bottom: 5px; }
+        .progress-bar { height: 8px; background: #ecf0f1; border-radius: 4px; margin-bottom: 20px; overflow: hidden; }
+        .progress-fill { height: 100%; background: #3498db; width: 0%; transition: width 0.3s; }
+    </style>
+</head>
+<body>
+
+<div id="quiz-container">
+    <div id="quiz-view">
+        <div class="progress-bar"><div id="progress-fill" class="progress-fill"></div></div>
+        <div class="question-meta">
+            <span id="question-number">Pytanie 1 z 95</span>
+            <span id="score-live">Wynik: 0/0</span>
+        </div>
+        <div id="question-area">
+            <div class="question-text" id="q-text">Ładowanie bazy pytań...</div>
+            <div class="options" id="q-options"></div>
+        </div>
+        <div id="feedback">
+            <div id="feedback-msg"></div>
+            <div id="explanation" class="explanation"></div>
+        </div>
+        <div class="controls">
+            <button class="btn-prev" id="prev-btn" onclick="prevQuestion()">Wstecz</button>
+            <button class="btn-skip" id="skip-btn" onclick="skipQuestion()">Pomiń</button>
+            <button class="btn-next" id="next-btn" onclick="nextQuestion()" disabled>Następne</button>
+        </div>
+    </div>
+
+    <div id="results">
+        <h1>Koniec Testu!</h1>
+        <h2 id="final-score">Wynik: 0/0 (0%)</h2>
+        <div id="error-summary" class="error-list"></div>
+        <button class="btn-next" style="margin-top:20px" onclick="location.reload()">Zacznij od nowa</button>
+    </div>
+</div>
+
+<script>
+    const rawQuestions = [
+        { id: 1, q: "U pacjenta, który pił duże ilości gorzkiej herbaty ze względu na bóle żołądka, może wystąpić:", o: ["Obrzęk tkanek spowodowany odwodnieniem hipotonicznym", "Obrzęk tkanek spowodowany przewodnieniem hipotonicznym", "Obrzęk tkanek spowodowany przewodnieniem izotonicznym", "W takiej sytuacji nie dochodzi do obrzęków"], a: 1, e: "KLUCZ: Chodzi o zatrucie wodne (przewodnienie hipotoniczne). Nadmiar wody obniża osmolalność osocza, co prowadzi do hiponatremii i obrzęku komórek (w tym mózgu)." },
+        { id: 2, q: "W części przedzwojowej układu współczulnego neurotransmiterem jest:", o: ["Adrenalina", "Dopamina", "Acetylocholina", "Noradrenalina"], a: 2, e: "KLUCZ: Acetylocholina zawsze działa na receptory N2 w zwojach układu autonomicznego." },
+        { id: 3, q: "Cechą hipotermii NIE jest:", o: ["Tkankowe przesunięcie krzywej dysocjacji hemoglobiny w prawo", "Bradykardia", "Oliguria", "Zmniejszenie metabolizmu mózgowego"], a: 0, e: "KLUCZ: W hipotermii krzywa przesuwa się w LEWO (zwiększenie powinowactwa Hb do tlenu). Przesunięcie w prawo występuje w hipertermii." },
+        { id: 4, q: "Rozkurcz mięśnia gładkiego jest związany ze spadkiem stężenia wapnia w cytoplazmie. Skutkiem tego jest:", o: ["Trwałe połączenie aktyny z miozyną", "Zwiększenie stopnia u fosforylowania miozyny", "Zniesienie aktywności enzymatycznej poszczególnych cząsteczek aktyny", "Zablokowaniu miejsc wiązania na cząsteczkach aktyny"], a: 3, e: "KLUCZ: Brak wapnia = brak kompleksu Ca-kalmodulina, co pozwala kaldesmonowi blokować wiązanie aktyny z miozyną." },
+        { id: 5, q: "Wykres P-V lewej komory: Co się dzieje w punkcie A?", o: ["Zastawka mitralna otwiera się", "Zastawka mitralna zamyka się", "Zastawka aorty otwiera się", "Zastawka aorty zamyka się"], a: 0, e: "KLUCZ: Punkt A to koniec fazy rozkurczu izowolumetrycznego - ciśnienie w komorze spada poniżej ciśnienia w przedsionku i zastawka mitralna się otwiera." },
+        { id: 6, q: "Który z hormonów jest silnym antyoksydantem i modulatorem układu immunologicznego?", o: ["Melatonina", "Hormony tarczycy", "Melanina", "Hormon wzrostu"], a: 0, e: "KLUCZ: Melatonina." },
+        { id: 7, q: "Jednym z objawów uszkodzenia górnego motoneuronu ruchowego jest:", o: ["Stałe zniesienie odruchu na rozciąganie", "Zwiększenie siły mięśniowej", "Stałe zmniejszenie napięcia mięśni szkieletowych", "Dodatni objaw Babińskiego"], a: 3, e: "KLUCZ: Zespół górnego neuronu to niedowład spastyczny, wzmożenie odruchów i objawy patologiczne (Babiński)." },
+        { id: 8, q: "Który rodzaj motoryki jest w największym stopniu odpowiedzialny za propulsywne przesuwanie pokarmu w jelicie cienkim?", o: ["Skurcze miogenne", "Fala perystaltyczna", "Skurcze odcinkowe", "Międzytrawienny kompleks mioelektryczny (MMC)"], a: 1, e: "KLUCZ: Fala perystaltyczna odpowiada za przesuwanie pokarmu (propulsję)." },
+        { id: 9, q: "U chorego na astmę oskrzelową doszło do częściowego zablokowania dróg oddechowych, w wyniku czego rozwinęła się:", o: ["Hipoksja anemiczna", "Hipoksja histotoksyczna", "Hipoksja hipoksyczna", "Hiperoksja"], a: 2, e: "KLUCZ: Niedobór tlenu spowodowany niedrożnością dróg lub niewydolnością oddechową to hipoksja hipoksyczna." },
+        { id: 10, q: "Akomodacja oka podczas obserwowania obiektu znajdującego się w dali polega na:", o: ["Skurczu mięśnia rzęskowego i spłaszczeniu soczewki", "Rozluźnieniu mięśnia rzęskowego i spłaszczeniu soczewki", "Rozluźnieniu mięśnia rzęskowego i uwypukleniu soczewki", "Skurczu mięśnia rzęskowego i uwypukleniu soczewki"], a: 1, e: "KLUCZ: Patrzenie w dal = rozluźnienie mięśnia rzęskowego = napięcie więzadełek = spłaszczenie soczewki." },
+        { id: 11, q: "Czynnikiem śródbłonkowym rozszerzającym naczynia krwionośne NIE jest:", o: ["Tlenek azotu (NO)", "Prostaglandyna I2 (PGI2)", "Endotelina 1 (ET-1)", "Śródbłonkowy czynnik hiperpolaryzujący (EDHF)"], a: 2, e: "KLUCZ: Endotelina 1 jest silnym czynnikiem ZWĘŻAJĄCYM naczynia." },
+        { id: 12, q: "U dorosłego człowieka antygeny układu AB0:", o: ["Występują na wszystkich komórkach organizmu", "Obecne są jedynie na krwinkach czerwonych", "Nie występują na płytkach krwi i leukocytach", "Nie występują na gametach"], a: 3, e: "KLUCZ: Antygeny AB0 nie występują na komórkach rozrodczych." },
+        { id: 13, q: "Dwutlenek węgla przenoszony jest w największej ilości we krwi w postaci:", o: ["Jonu wodorowęglanowego (HCO3-)", "Związanej z hemoglobiną w 50%", "Praktycznie w 100% związanej z hemoglobiną", "Rozpuszczonego CO2 w osoczu"], a: 0, e: "KLUCZ: Większość CO2 transportowana jest jako wodorowęglany powstałe dzięki anhydrazie węglanowej." },
+        { id: 14, q: "Zakłócenie regulacji ze strony istoty czarnej upośledzające pobudzanie i hamowanie obszarów ruchowych kory to:", o: ["Hemibalizm", "Choroba Huntingtona", "Choroba Parkinsona", "Choroba Alzheimera"], a: 2, e: "KLUCZ: Choroba Parkinsona (niedobór dopaminy z istoty czarnej)." },
+        { id: 15, q: "Podczas pracy w gorącym środowisku pustynnym brak dostarczania płynów prowadzi do:", o: ["Spadku objętości ICF, spadku osmolarności ECF", "Spadku objętości ICF, wzrostu osmolarności ECF i moczu", "Wzrostu objętości ICF i osmolarności ECF", "Wzrostu objętości ICF, spadku osmolarności ECF"], a: 1, e: "KLUCZ: Odwodnienie hipertoniczne (utrata wody > soli) podnosi osmolarność ECF, co wyciąga wodę z komórek (spadek ICF)." },
+        { id: 16, q: "W uszkodzeniu słuchu typu przewodzeniowego w próbie Webera:", o: ["Chory lepiej słyszy w uchu chorym", "Chory lepiej słyszy w uchu zdrowym", "Przewodnictwo powietrzne jest dłuższe od kostnego", "Przewodnictwo powietrzne jest krótsze od kostnego"], a: 0, e: "KLUCZ: W zaburzeniu przewodzenia dźwięki stroika są odbierane jako głośniejsze w uchu chorym." },
+        { id: 17, q: "Kłębuszkowe ciśnienie filtracyjne (GFR) u zdrowej osoby:", o: ["Jest niższe niż ciśnienie w tętniczce odprowadzającej", "Zmniejsza się, gdy kurczy się tętniczka doprowadzająca", "Wzrasta o 8-10% gdy średnie ciśnienie tętnicze wzrośnie o 10%", "Wszystkie powyższe"], a: 1, e: "KLUCZ: Skurcz tętniczki doprowadzającej zmniejsza napływ krwi do kłębka i obniża ciśnienie filtracyjne." },
+        { id: 18, q: "Żółć:", o: ["Opuszcza wątrobę jako ciecz kwaśna", "Zawiera produkty degradacji hemoglobiny", "Jest bogata w chylomikrony", "Jest produkowana wyłącznie w trakcie jedzenia"], a: 1, e: "KLUCZ: Zawiera bilirubinę będącą produktem rozpadu hemoglobiny." },
+        { id: 19, q: "Hormon charakteryzujący się działaniem mitogennym, wzrostem wydzielania w nocy, pod wpływem którego nie dochodzi do rozkładu białka:", o: ["Trójjodotyronina", "Hormon wzrostu", "Kortyzol", "Aldosteron"], a: 1, e: "KLUCZ: Hormon wzrostu (GH) działa anabolicznie (oszczędza białka) i jest wydzielany pulsacyjnie w nocy." },
+        { id: 20, q: "Luka anionowa to:", o: ["Różnica pomiędzy kationami i anionami w płynie zewnątrzkomórkowym", "Różnica pomiędzy kationami i anionami w płynie wewnątrzkomórkowym", "Różnica między stężeniem nieoznaczanych rutynowo kationów i anionów we krwi", "Różnica między stężeniem nieoznaczanych kationów i anionów w płynie wewnątrzkomórkowym"], a: 2, e: "KLUCZ: Różnica między głównym kationem (Na+) a sumą głównych anionów (Cl- + HCO3-)." },
+        { id: 21, q: "Paradoksalne czucie zimna jest wywołane pobudzeniem:", o: ["Receptorów zimna", "Receptorów ciepła", "Termoreceptorów i nocyceptorów", "Włącznie włókien typu alfa-beta"], a: 2, e: "KLUCZ: Termoreceptorów i nocyceptorów." },
+        { id: 22, q: "Powolna spoczynkowa depolaryzacja w mięśniach gładkich:", o: ["Zapewnia automatyzm mięśni wielojednostkowych", "Jest warunkowana przez powolny napływ jonów wapnia", "Podlega precyzyjnej kontroli układu somatycznego", "Wszystkie odpowiedzi są prawidłowe"], a: 1, e: "KLUCZ: Powolny napływ Ca2+ umożliwia osiągnięcie potencjału progowego i automatyzm." },
+        { id: 23, q: "W stwardnieniu rozsianym:", o: ["Stała czasowa wzrasta, a stała odległości ulega skróceniu", "Stała czasowa ulega skróceniu, a stała odległości wzrasta", "Stała czasowa i odległości wzrastają", "Stała czasowa i odległości maleją"], a: 0, e: "KLUCZ: Demielinizacja zwiększa stałą czasową (wolniejsze ładowanie) i skraca stałą odległości (szybszy zanik potencjału)." },
+        { id: 24, q: "U nurka podczas intensywnych prac na znacznych głębokościach obserwujemy:", o: ["Spowolnienie częstości skurczów serca (bradykardia)", "Przyspieszenie częstości skurczów serca", "Brak zmian w częstości skurczów", "Pojawienie się ekstrasystolii"], a: 0, e: "KLUCZ: Odruch nurkowania i wysokie ciśnienie powodują bradykardię." },
+        { id: 25, q: "Gorączkujący pacjent ma tachykardię (120 u/min). Jak wpływa to na jego cykl pracy serca?", o: ["Wszystkie składowe cyklu skracają się proporcjonalnie", "Najkrótszą fazą jest rozkurcz", "Największe skrócenie jest notowane dla czasu rozkurczu", "Największe skrócenie jest notowane dla czasu skurczu"], a: 2, e: "KLUCZ: Przy tachykardii skróceniu ulega głównie faza rozkurczu." },
+        { id: 26, q: "Jak podanie toksyny botulinowej działa na złącze nerwowo-mięśniowe?", o: ["Blokuje wydzielanie acetylocholiny", "Pobudza nikotynowe receptory cholinergiczne", "Zwiększa wydzielanie esterazy cholinowej", "Wyczerpuje zapas noradrenaliny"], a: 0, e: "KLUCZ: Botulina blokuje białka SNARE, uniemożliwiając egzocytozę ACh." },
+        { id: 27, q: "Wskaż odpowiedź BŁĘDNIE charakteryzującą mechanizm powietrzni (Windkessel):", o: ["Warunkuje ciągłość przepływu krwi", "Zależy od sprężystości ścian aorty", "Polega na magazynowaniu energii w aorcie", "W trakcie skurczu przepływ w tętnicach jest większy niż w rozkurczu"], a: 3, e: "KLUCZ: Mechanizm ten ma na celu wyrównanie przepływu, by nie był on skokowy (D jest fałszywe wg wykładu)." },
+        { id: 28, q: "Uczeń zapamiętuje daty wydarzeń historycznych. Używa on pamięci:", o: ["Proceduralnej", "Deklaratywnej semantycznej", "Deklaratywnej epizodycznej", "Fakultatywnej trwałej"], a: 1, e: "KLUCZ: Pamięć semantyczna dotyczy faktów i wiedzy ogólnej (szkoła, daty)." },
+        { id: 29, q: "Długotrwały, uporczywy kaszel może doprowadzić do:", o: ["Zasadowicy oddechowej", "Rozedmy płuc", "Odmy opłucnowej", "Wszystkich powyższych"], a: 3, e: "KLUCZ: Wszystkie wymienione skutki są możliwe przy przewlekłym kaszlu." },
+        { id: 30, q: "Rejestracja przyspieszenia kątowego podczas ruchu obrotowego głowy zachodzi w:", o: ["Woreczku", "Łagiewce", "Woreczku i łagiewce", "Przewodach półkolistych"], a: 3, e: "KLUCZ: Przewody półkoliste (receptory w grzebieniach bańkowych) reagują na przyspieszenie kątowe." },
+        { id: 31, q: "Po zastosowaniu inhibitorów ACE u pacjenta zaobserwujemy:", o: ["Wzrost reabsorpcji Na+", "Spadek objętości płynu zewnątrzkomórkowego (ECF)", "Wzrost ciśnienia krwi", "Prawidłowe A i C"], a: 1, e: "KLUCZ: Brak ACE = brak Angiotensyny II = brak aldosteronu = utrata Na+ i wody = spadek ECF." },
+        { id: 32, q: "W planowaniu aktywności ruchowej największą rolę odgrywa okolica kory:", o: ["Przedczołowa", "Przedruchowa", "Dodatkowa okolica ruchowa", "Pierwszorzędowa okolica ruchowa"], a: 0, e: "KLUCZ: Kora przedczołowa odpowiada za decyzję i planowanie ruchu." },
+        { id: 33, q: "Kwasicy metabolicznej towarzyszy:", o: ["Hipokaliemia", "Hiperkaliemia", "Hiperkapnia", "Hiperchloremia"], a: 1, e: "KLUCZ: W kwasicy jony H+ wchodzą do komórki, a jony K+ wychodzą na zewnątrz (wymiana), co podnosi poziom potasu we krwi." },
+        { id: 34, q: "Prozopagnozja to:", o: ["Utrata czucia węchowego", "Nierozpoznawanie czynników smakowych", "Utrata odczucia lęku", "Niezdolność rozpoznawania twarzy"], a: 3, e: "KLUCZ: Niezdolność rozpoznawania twarzy przy zachowanym wzroku." },
+        { id: 35, q: "Wskaż czynność, która NIE należy do funkcji jąder podkorowych:", o: ["Inicjowanie ruchu", "Regulowanie napięcia mięśniowego", "Współdziałanie w planowaniu ruchów dowolnych", "Wspomaganie kory w wyuczonych wzorcach"], a: 0, e: "KLUCZ: Inicjowanie ruchu to funkcja kory ruchowej, jądra podkorowe tylko ją wspomagają." },
+        { id: 36, q: "Po zmniejszeniu objętości krwi w krążeniu systemowym zaobserwujemy:", o: ["Zmniejszenie ciśnienia tętniczego (pobudzenie baroreceptorów)", "Zmniejszenie ciśnienia w prawym przedsionku", "Wzrost powrotu żylnego", "Wzrost pojemności minutowej"], a: 1, e: "KLUCZ: Mniej krwi = mniejszy powrót i mniejsze ciśnienie w prawym przedsionku." },
+        { id: 37, q: "Obustronne uszkodzenie hipokampa spowoduje:", o: ["Zanik odległych wspomnień", "Utratę zdolności do kodowania nowych zdarzeń (amnezja następcza)", "Utratę zdolności rozpoznawania twarzy", "Wszystkie powyższe"], a: 1, e: "KLUCZ: Hipokamp jest kluczowy dla konsolidacji pamięci (przenoszenia do długotrwałej)." },
+        { id: 38, q: "Które z poniższych spowoduje spadek GFR?", o: ["Obniżone ciśnienie hydrostatyczne w torebce Bowmana", "Obniżone ciśnienie koloidalne osocza", "Kamień w moczowodzie", "Zmniejszony opór tętniczki doprowadzającej"], a: 2, e: "KLUCZ: Kamień zwiększa ciśnienie hydrostatyczne w torebce Bowmana, co hamuje filtrację." },
+        { id: 39, q: "Do pobudzenia ośrodka sytości dochodzi, gdy:", o: ["Poziom greliny jest wysoki", "Żujemy pokarm", "Poziom leptyny jest niski", "Różnica glukozy tętniczo-żylnej jest niska"], a: 1, e: "KLUCZ: Żucie pokarmu pobudza ośrodek sytości." },
+        { id: 40, q: "Głód emocjonalny charakteryzuje się:", o: ["Pojawia się nagle", "Pragnieniem zjedzenia czegokolwiek", "Pojawia się stopniowo", "Mija po najedzeniu się"], a: 0, e: "KLUCZ: Głód emocjonalny atakuje nagle, często na konkretny produkt." },
+        { id: 41, q: "Przewodzenie skokowe w włóknie zmielinizowanym wynika z tego, że:", o: ["Pod mieliną są kanały jonowe", "Pod mieliną opór błony jest mniejszy", "Kanały sodowe są skoncentrowane w przewężeniach Ranviera", "Pojemność jest mniejsza pod mieliną"], a: 2, e: "KLUCZ: Kanały bramkowane napięciem znajdują się głównie w przewężeniach." },
+        { id: 42, q: "Wskaż prawidłowe stwierdzenie o mechanizmie 'zasuwki' (latch) w mięśniach gładkich:", o: ["Przy niskim koszcie energetycznym utrzymuje się duża ilość mostków poprzecznych", "Występuje w drobnych żyłach", "Spowodowany nadmiarem Ca2+", "Spowodowany tonusem współczulnym"], a: 0, e: "KLUCZ: Mechanizm ten pozwala utrzymać napięcie przy minimalnym zużyciu ATP." },
+        { id: 43, q: "Klątwa Ondyny to zjawisko polegające na:", o: ["Upośledzeniu automatycznej kontroli oddychania (podczas snu)", "Patologicznym wydłużeniu wdechu", "Patologicznym wydłużeniu wydechu", "Uszkodzeniu ośrodka pneumotaksycznego"], a: 0, e: "KLUCZ: Pacjent musi pamiętać o oddychaniu; automatyzm (ośrodek w pniu mózgu) zawodzi." },
+        { id: 44, q: "Po zakończeniu obracania badanego na krześle w prawo:", o: ["Oczopląs poobrotowy w prawo", "Brak oczopląsu", "Oczopląs, którego faza szybka kontrolowana jest przez ośrodek w pniu mózgu", "Oczopląs w lewo kontrolowany przez błędnik"], a: 2, e: "KLUCZ: Faza szybka oczopląsu jest generowana przez pień mózgu." },
+        { id: 45, q: "Część presyjna ośrodka naczynioruchowego NIE otrzymuje pobudzeń z:", o: ["Ośrodka oddechowego", "Kłębków szyjnych", "Układu limbicznego", "Obszarów kory potylicznej"], a: 3, e: "KLUCZ: Kora potyliczna (wzrokowa) nie kontroluje ośrodka presyjnego." },
+        { id: 46, q: "Kobieta ma regularne cykle 31-33 dni. Owulacja wystąpi prawdopodobnie w dniach:", o: ["10 i 14", "14 i 17", "17 i 19", "21 i 24"], a: 2, e: "KLUCZ: Faza lutealna jest stała (ok. 14 dni). 31-14=17, 33-14=19." },
+        { id: 47, q: "W trakcie hiperwentylacji u dorosłych odruch Heringa-Breuera:", o: ["Przyspiesza rytm oddechowy poprzez skrócenie fazy wdechu", "Przyspiesza rytm oddechowy poprzez skrócenie fazy wydechu", "Skraca rytm przez wydłużenie wdechu", "Skraca rytm przez wydłużenie wydechu"], a: 0, e: "KLUCZ: Rozciągnięcie płuc hamuje wdech, co skraca fazę wdechu i przyspiesza częstość." },
+        { id: 48, q: "Która z substancji NIE jest produkowana w nerkach?", o: ["Renina", "Prostaglandyny", "Angiotensyna II", "1,25-dihydroksycholekalcyferol"], a: 2, e: "KLUCZ: Angiotensyna II powstaje głównie w płucach z Angiotensyny I pod wpływem ACE." },
+        { id: 49, q: "Stężenie wodorowęglanów w ślinie jest:", o: ["Takie samo jak w osoczu", "Niższe niż w osoczu", "Wyższe niż w osoczu", "Równe zeru"], a: 2, e: "KLUCZ: Ślina ostateczna jest hipotoniczna, ale ma wyższe stężenie HCO3- niż osocze." },
+        { id: 50, q: "Pacjent: pH 7,4; wzrost pCO2; wzrost HCO3-. To odpowiada:", o: ["Kwasicy metabolicznej", "Zasadowicy metabolicznej", "Kwasicy oddechowej (skompensowanej)", "Zasadowicy oddechowej"], a: 2, e: "KLUCZ: Wzrost pCO2 sugeruje przyczynę oddechową, a prawidłowe pH i wysokie HCO3- wskazują na pełną kompensację nerkową." },
+        { id: 51, q: "Włókna mięśniowe typu wolnego (czerwone):", o: ["Zawierają więcej mitochondriów niż włókna szybkie", "Charakteryzują się niższą odpornością na zmęczenie", "Metabolizm oparty na procesach beztlenowych", "Mają bardzo dużą siłę skurczu"], a: 0, e: "KLUCZ: Włókna typu I (wolne) są tlenowe i bogate w mitochondria." },
+        { id: 52, q: "Opór obwodowy w układzie krążenia zależy najbardziej od:", o: ["Długości naczyń", "Promienia naczyń", "Lepkości krwi", "Ilości erytrocytów"], a: 1, e: "KLUCZ: Prawo Poiseuille’a – opór jest odwrotnie proporcjonalny do promienia w 4. potędze." },
+        { id: 53, q: "Białka ostrej fazy produkowane są przez:", o: ["Wątrobę", "Limfocyty B", "Makrofagi", "Bakterie"], a: 0, e: "KLUCZ: Wątroba (pod wpływem cytokin np. IL-6)." },
+        { id: 54, q: "Wolny efekt działania insuliny polega na:", o: ["Zahamowaniu glukoneogenezy", "Transporcie glukozy do komórek", "Indukowaniu lipogenezy", "Transporcie aminokwasów"], a: 0, e: "KLUCZ: Efekty metaboliczne (regulacja enzymów) są wolniejsze niż transport glukozy (GLUT4)." },
+        { id: 55, q: "W którym układzie potencjał generujący powoduje hiperpolaryzację receptora?", o: ["Smak", "Wzrok", "Słuch", "Dotyk"], a: 1, e: "KLUCZ: W fotoreceptorach światło powoduje zamknięcie kanałów sodowych i hiperpolaryzację." },
+        { id: 56, q: "Przeciek płucny to objętość:", o: ["Powietrza uciekającego przez pory", "Powietrza wymienionego w ciągu minuty", "Krwi przepływającej z żył do tętnic płucnych", "Krwi, która nie ulega utlenowaniu podczas przepływu przez płuca"], a: 3, e: "KLUCZ: Krew omijająca pęcherzyki lub przepływająca przez nieuentylowane obszary." },
+        { id: 57, q: "Lek eksperymentalny spowodował u ochotników problemy z zasypianiem. Zmniejszył on wydzielanie:", o: ["Glicyny", "Serotoniny", "Acetylocholiny", "Dopaminy"], a: 1, e: "KLUCZ: Serotonina jest prekursorem melatoniny i bierze udział w regulacji snu." },
+        { id: 58, q: "Uszkodzenie trzeciego nerwu czaszkowego (okoruchowego). Objaw:", o: ["Zwężenie źrenicy i zez zbieżny", "Rozszerzenie źrenicy i zez zbieżny", "Zwężenie źrenicy i zez rozbieżny", "Rozszerzenie źrenicy i zez rozbieżny"], a: 3, e: "KLUCZ: N. III unerwia zwieracz źrenicy (brak = rozszerzenie) i mięśnie przyśrodkowe (brak = zez rozbieżny)." },
+        { id: 59, q: "Które elementy kłębuszka nerkowego wpływają na jego hemodynamikę?", o: ["Podocyty", "Komórki mezangium", "Błona podstawna", "Macierz mezangium"], a: 1, e: "KLUCZ: Komórki mezangium mają zdolność skurczu, zmieniając powierzchnię filtracji." },
+        { id: 60, q: "Hormon luteinizujący (LH) u mężczyzn:", o: ["Zapoczątkowuje tworzenie plemników", "Kontroluje produkcję testosteronu", "Kończy spermatogenezę", "Odpowiada za pierwszorzędowe cechy"], a: 1, e: "KLUCZ: LH pobudza komórki Leydiga do produkcji testosteronu." },
+        { id: 61, q: "Młody człowiek po treningu ma niższe HR i ciśnienie przy tej samej mocy wysiłku. To:", o: ["Dysfunkcja krążenia", "Wzrost wydolności fizycznej", "Niewydolność mięśnia sercowego", "Nietypowa reakcja na wysiłek"], a: 1, e: "KLUCZ: Adaptacja do wysiłku (serce sportowca pracuje ekonomiczniej)." },
+        { id: 62, q: "U ludzi z wysoką hiperglikemią możemy obserwować:", o: ["Kwasicę oddechową", "Zasadowicę metaboliczną skompensowaną", "Zasadowicę metaboliczną nieskompensowaną", "Kwasicę metaboliczną skompensowaną"], a: 3, e: "KLUCZ: Kwasica ketonowa w cukrzycy prowadzi do kwasicy metabolicznej, kompensowanej oddechowo (oddech Kussmaula)." },
+        { id: 64, q: "Najważniejszy czynnik regulujący przepływ wieńcowy to:", o: ["Ciśnienie parcjalne tlenu w mięśniu sercowym", "Ciśnienie tętnicze", "Objętość krwi krążącej", "Praca serca"], a: 0, e: "KLUCZ: Niedotlenienie (spadek pO2) jest najsilniejszym bodźcem rozszerzającym naczynia wieńcowe." },
+        { id: 65, q: "Szybko adaptujące się receptory płucne [RAR]:", o: ["Są w mięśniach gładkich", "Nie należą do receptorów dróg oddechowych", "Są trzewno-czuciowe", "Są pobudzane mechanicznie i chemicznie"], a: 3, e: "KLUCZ: Reagują na gwałtowne rozciągnięcie oraz czynniki drażniące (dym, amoniak)." },
+        { id: 66, q: "Za postawę ciała podczas ruchu zamierzonego odpowiada:", o: ["Kora ruchowa", "Kora przedruchowa", "Układ pozapiramidowy", "Rdzeń przedłużony"], a: 2, e: "KLUCZ: Układ pozapiramidowy kontroluje napięcie mięśniowe i postawę towarzyszącą ruchom." },
+        { id: 67, q: "Wysoki poziom lęku i zaburzenia poznawcze mogą sugerować niski poziom:", o: ["Oksytocyny", "Adrenaliny", "Kortyzolu", "Trójjodotyroniny"], a: 0, e: "KLUCZ: Oksytocyna ma działanie anksjolityczne (przeciwlękowe)." },
+        { id: 68, q: "Różnica między wewnątrz- i zewnątrzpochodnym szlakiem krzepnięcia to:", o: ["Angażowanie jonów wapnia", "Liczba etapów", "Sposób aktywacji czynnika X", "Udział czynnika VIII"], a: 2, e: "KLUCZ: Oba szlaki zbiegają się na aktywacji czynnika X, ale robią to różnymi kompleksami enzymatycznymi." },
+        { id: 69, q: "Niski hematokryt w niewydolności nerek wynika z:", o: ["Przewodnienia", "Anemii przez brak erytropoetyny", "Wzrostu ciśnienia osmotycznego", "Błędu badania"], a: 1, e: "KLUCZ: Nerki produkują EPO; ich niewydolność hamuje erytropoezę." },
+        { id: 70, q: "Stężenie pośmiertne to efekt:", o: ["Nadmiaru Ca2+", "Nadmiaru ATP", "Braku ATP", "Braku Cl-"], a: 2, e: "KLUCZ: ATP jest potrzebne do odłączenia główek miozyny od aktyny. Brak ATP = trwały mostek." },
+        { id: 71, q: "Różnica między objętością oddechową a ilością powietrza docierającego do pęcherzyków to:", o: ["Przestrzeń martwa anatomiczna", "Objętość zalegająca", "Wdechowa zapasowa", "Wydechowa zapasowa"], a: 0, e: "KLUCZ: Powietrze pozostające w drogach przewodzących nie bierze udziału w wymianie." },
+        { id: 72, q: "Konsekwencją uszkodzenia jądra niskowzgórzowego jest:", o: ["Hemiballizm", "Chorea", "Drżenie spoczynkowe", "Drżenie zamiarowe"], a: 0, e: "KLUCZ: Gwałtowne, wyrzutowe ruchy kończyn po jednej stronie ciała." },
+        { id: 73, q: "Gwałtowne opróżnienie płuc u noworodka indukuje odruch:", o: ["Wdechowy", "Deflacyjny Heringa-Breuera", "Dekompresyjny", "Cushinga"], a: 1, e: "KLUCZ: Zapobiega nadmiernemu zapadaniu się pęcherzyków." },
+        { id: 74, q: "Czynnikiem stymulującym wydzielanie wazopresyny NIE jest:", o: ["Wysokie ciśnienie tętnicze", "Wysokie ciśnienie osmotyczne", "Ból", "Mała objętość krwi"], a: 0, e: "KLUCZ: Wysokie ciśnienie hamuje ADH (poprzez baroreceptory)." },
+        { id: 75, q: "Faza plateau potencjału miocytu komór jest:", o: ["Najkrótsza", "Przez kanały potasowe T", "Efektem otwarcia kanałów wapniowych (L)", "Przez szybki prąd sodowy"], a: 2, e: "KLUCZ: Napływ Ca2+ równoważy wypływ K+, tworząc plateau." },
+        { id: 76, q: "Siła skurczu pojedynczego włókna może być zwiększona przez:", o: ["Wzrost częstotliwości potencjałów", "Wzrost amplitudy potencjałów", "Spadek częstotliwości", "Wzrost amplitudy i spadek częstotliwości"], a: 0, e: "KLUCZ: Zjawisko sumowania skurczów (aż do tężcowego)." },
+        { id: 77, q: "Podstawowy bodziec uwalniania PTH to:", o: ["Wzrost Ca2+", "Wysokie wit. D3", "Hipofosfatemia", "Wszystkie fałszywe"], a: 3, e: "KLUCZ: Bodźcem jest HIPOKALCEMIA (spadek Ca2+)." },
+        { id: 78, q: "Związek > 2mg% powodujący żółtaczkę to:", o: ["Urobilinogen", "Bilirubina", "Sterkobilinogen", "Mezobilirubinogen"], a: 1, e: "KLUCZ: Bilirubina." },
+        { id: 79, q: "Uzdolniony matematycznie licealista angażuje głównie:", o: ["Półkulę prawą", "Półkulę lewą", "Hipokamp", "Most"], a: 1, e: "KLUCZ: Półkula lewa dominuje w funkcjach logicznych i matematycznych." },
+        { id: 80, q: "Skutkiem nagłej ekspozycji na 4500 m n.p.m. będzie:", o: ["Wzrost Hb do 22g%", "Spadek pCO2 (hipokapnia)", "Kwasica tętnicza", "Normalna saturacja"], a: 1, e: "KLUCZ: Hiperwentylacja hipoksyczna usuwa CO2, prowadząc do zasadowicy i hipokapnii." },
+        { id: 81, q: "Droga korowo-rdzeniowa przednia:", o: ["Krzyżuje się w piramidach", "Zawiera ok. 20% włókien zstępujących", "Wpływa na mięśnie kończyn dolnych", "Unerwia mięśnie gardła"], a: 1, e: "KLUCZ: Większość (80-90%) to droga boczna, reszta to przednia." },
+        { id: 82, q: "Całkowite uszkodzenie rdzenia na Th12. Symptom po 7 dniach:", o: ["Hiperrefleksja", "Porażenie spastyczne", "Porażenie wiotkie", "Blady kolor skóry"], a: 2, e: "KLUCZ: Wstrząs rdzeniowy objawia się porażeniem wiotkim i zniesieniem odruchów poniżej uszkodzenia." },
+        { id: 83, q: "Zasada 'wszystko albo nic' mówi, że:", o: ["Amplituda potencjału nie jest stopniowa", "Wszystkie kanały są otwarte", "Aktywuje wszystkie receptory", "Latencja jest stała"], a: 0, e: "KLUCZ: Potencjał czynnościowy ma stałą amplitudę po przekroczeniu progu." },
+        { id: 84, q: "Zakwaszenie dwunastnicy spowoduje:", o: ["Spadek wydzielania HCO3-", "Wzrost soku żołądkowego", "Zmniejszenie opróżniania żołądka", "Skurcz pęcherzyka"], a: 2, e: "KLUCZ: Niskie pH uwalnia sekretynę, która hamuje motorykę żołądka." },
+        { id: 85, q: "Wskaż błędną odpowiedź o dodatkowym pobudzeniu komorowym:", o: ["Przerwa wyrównawcza", "Zwiększona objętość wyrzutowa", "Wsteczne pobudzenie przedsionków", "Brak zmiany rytmu przedsionkowego"], a: 1, e: "KLUCZ: Dodatkowy skurcz ma mniejszą objętość wyrzutową (krótki czas napełniania)." },
+        { id: 86, q: "W stanie śpiączki NIE dochodzi do:", o: ["Blokady siatkowato-wzgórzowej", "Przebudzenia przez bodźce", "Zwiększonego zapotrzebowania na tlen", "Desynchronizacji EEG"], a: 2, e: "KLUCZ: Metabolizm mózgu i zużycie tlenu w śpiączce SPADAJĄ." },
+        { id: 87, q: "W wieku 60 lat najbardziej aktywny szpik jest w:", o: ["Kościach miednicy", "Żebrach", "Kości udowej", "Kości piszczelowej"], a: 0, e: "KLUCZ: Szpik w kościach płaskich (miednica, kręgi) pozostaje aktywny najdłużej." },
+        { id: 88, q: "Fazę REM odróżnia od innych:", o: ["Najgłębszy sen", "Tylko raz w cyklu", "Wzrost napięcia mięśni", "Aktywność mózgu zbliżona do czuwania"], a: 3, e: "KLUCZ: REM to sen paradoksalny (aktywne EEG, atonia mięśni)." },
+        { id: 89, q: "Prawdziwe o skurczu tężcowym:", o: ["Zupełny powstaje w fazie rozkurczu", "Siła w tężcowym zupełnym jest maksymalna", "Siła w niezupełnym jest niższa niż w pojedynczym", "Niezupełny powstaje w fazie skurczu"], a: 1, e: "KLUCZ: Sumowanie skurczów daje najwyższą możliwą siłę." },
+        { id: 90, q: "Która część nefronu jest najwrażliwsza na niedotlenienie?", o: ["Kłębuszek", "Kanalik kręty proksymalny", "Pętla Henlego", "Kanalik dystalny"], a: 1, e: "KLUCZ: Wysokie zapotrzebowanie na ATP (aktywny transport) czyni go wrażliwym na brak O2." },
+        { id: 91, q: "Jak wywołać odruch połykania?", o: ["Dotykając wargi", "Receptory smaku", "Drażniąc podniebienie twarde", "Przesuwając kęs ku trzonowi języka"], a: 3, e: "KLUCZ: Mechanoreceptory u nasady języka i gardła inicjują fazę gardłową." },
+        { id: 92, q: "Produkcja potu:", o: ["Regulowana przez włókna cholinergiczne", "Może wzrosnąć do 4-6 l/h", "Pierwotnie izotoniczna, staje się hipotoniczna", "Wszystkie prawidłowe"], a: 3, e: "KLUCZ: Układ współczulny używa tu nietypowo acetylocholiny." },
+        { id: 93, q: "Potencjał czynnościowy w neuronie:", o: ["Zawsze osiąga wartość maksymalną", "Zależy od wielkości bodźca", "Szybkość zależy od intensywności bodźca", "Czas trwania zależy od siły bodźca"], a: 0, e: "KLUCZ: Zasada 'wszystko albo nic'." },
+        { id: 94, q: "Rekrutacja jednostek motorycznych to:", o: ["Spontaniczna aktywność", "Unerwienie przez szybkie neurony", "Zwiększona odporność na zmęczenie", "Aktywność większej liczby jednostek przy wzroście wysiłku"], a: 3, e: "KLUCZ: Mechanizm zwiększania siły skurczu całego mięśnia." },
+        { id: 95, q: "U chorego z zaburzeniami wentylacji o charakterze restrykcyjnym:", o: ["Wzrost FEV1", "Zmniejszenie FEV1 i wzrost podatności", "Brak zmian FEV1 i zmniejszenie podatności", "Tylko zmniejszenie FEV1"], a: 2, e: "KLUCZ: Restrykcja to spadek objętości (np. zwłóknienie), ale drożność (FEV1%) pozostaje w normie." }
+    ];
+
+    let currentQuestions = [];
+    let currentIndex = 0;
+    let score = 0;
+    let answeredCount = 0;
+    let errors = [];
+
+    function initQuiz() {
+        // Losowa kolejność pytań
+        currentQuestions = [...rawQuestions].sort(() => Math.random() - 0.5);
+        currentIndex = 0;
+        score = 0;
+        answeredCount = 0;
+        errors = [];
+        showQuestion();
+    }
+
+    function showQuestion() {
+        const q = currentQuestions[currentIndex];
+        document.getElementById('question-number').innerText = `Pytanie ${currentIndex + 1} z ${currentQuestions.length}`;
+        document.getElementById('q-text').innerText = q.q;
+        
+        const optionsDiv = document.getElementById('q-options');
+        optionsDiv.innerHTML = '';
+        
+        q.o.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'option-btn';
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(idx);
+            optionsDiv.appendChild(btn);
+        });
+
+        document.getElementById('feedback').style.display = 'none';
+        document.getElementById('next-btn').disabled = true;
+        document.getElementById('prev-btn').disabled = currentIndex === 0;
+        
+        const progress = ((currentIndex) / currentQuestions.length) * 100;
+        document.getElementById('progress-fill').style.width = progress + '%';
+    }
+
+    function checkAnswer(selectedIdx) {
+        const q = currentQuestions[currentIndex];
+        const buttons = document.getElementsByClassName('option-btn');
+        
+        for (let btn of buttons) btn.disabled = true;
+
+        const feedbackDiv = document.getElementById('feedback');
+        const feedbackMsg = document.getElementById('feedback-msg');
+        const explanation = document.getElementById('explanation');
+        feedbackDiv.style.display = 'block';
+
+        if (selectedIdx === q.a) {
+            buttons[selectedIdx].classList.add('correct');
+            feedbackMsg.innerText = "Dobrze!";
+            feedbackDiv.className = 'feedback-correct';
+            score++;
+        } else {
+            buttons[selectedIdx].classList.add('wrong');
+            buttons[q.a].classList.add('correct');
+            feedbackMsg.innerText = `Błąd. Poprawna odpowiedź: ${q.o[q.a]}`;
+            feedbackDiv.className = 'feedback-wrong';
+            errors.push({ id: q.id, q: q.q, correct: q.o[q.a] });
+        }
+
+        explanation.innerText = q.e;
+        answeredCount++;
+        updateLiveScore();
+        document.getElementById('next-btn').disabled = false;
+    }
+
+    function updateLiveScore() {
+        document.getElementById('score-live').innerText = `Wynik: ${score}/${answeredCount}`;
+    }
+
+    function nextQuestion() {
+        if (currentIndex < currentQuestions.length - 1) {
+            currentIndex++;
+            showQuestion();
+        } else {
+            showFinalResults();
+        }
+    }
+
+    function prevQuestion() {
+        if (currentIndex > 0) {
+            currentIndex--;
+            showQuestion();
+        }
+    }
+
+    function skipQuestion() {
+        nextQuestion();
+    }
+
+    function showFinalResults() {
+        document.getElementById('quiz-view').style.display = 'none';
+        document.getElementById('results').style.display = 'block';
+        
+        const percent = Math.round((score / currentQuestions.length) * 100);
+        document.getElementById('final-score').innerText = `Wynik: ${score} / ${currentQuestions.length} (${percent}%)`;
+        
+        const errorSummary = document.getElementById('error-summary');
+        if (errors.length === 0) {
+            errorSummary.innerHTML = "<h3>Idealnie! 100% poprawnych odpowiedzi.</h3>";
+        } else {
+            errorSummary.innerHTML = "<h3>Lista Twoich błędów:</h3>";
+            errors.forEach(err => {
+                errorSummary.innerHTML += `
+                    <div class="error-item">
+                        <strong>Pytanie ${err.id}:</strong> ${err.q}<br>
+                        <span style="color: green">Poprawna: ${err.correct}</span>
+                    </div>`;
+            });
+        }
+    }
+
+    initQuiz();
+</script>
+
+</body>
+</html>
